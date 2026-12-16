@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0d">
+<link rel="manifest" href="manifest.json">
+<title>Моё расписание</title>
+<style>
+:root{color-scheme:dark;--bg:#090a0d;--panel:#14161c;--line:#292d36;--muted:#9298a5;--white:#f4f5f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:620px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+h1{font-size:27px;letter-spacing:-.7px;margin:0} .sub{color:var(--muted);font-size:13px;margin-top:6px}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:22px 0}
+.day{padding:10px 0;text-align:center;border-radius:12px;color:var(--muted);font-size:13px}
+.day.active{background:#f1f2f4;color:#090a0d;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
+.card h2{font-size:18px;margin:0 0 14px}
+.item{display:flex;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}.time{font-variant-numeric:tabular-nums;color:var(--muted);width:105px;flex-shrink:0;font-size:14px}
+.item strong{font-size:15px;font-weight:550}.item small{display:block;color:var(--muted);margin-top:4px}
+.note{font-size:13px;line-height:1.5;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.actions button{font-size:13px}
+footer{text-align:center;color:#707784;font-size:12px;margin:24px 0 8px}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Моё расписание</h1><div class="sub">Неделя без лишнего шума</div></div><button id="today">Сегодня</button></header>
+<nav class="days" id="days" aria-label="Дни недели"></nav>
+<section class="card"><h2 id="dayTitle">Понедельник</h2><div id="schedule"></div>
+<div class="actions"><button id="edit">Изменить день</button><button id="reset">Сбросить изменения</button></div></section>
+<section class="card"><h2>Личное правило</h2><p class="note">Не стремись заполнить каждую минуту. Оставляй место для отдыха, сна и спонтанных планов. Расписание должно помогать тебе, а не превращаться в начальника.</p></section>
+<footer>Локальное расписание · изменения сохраняются на этом устройстве</footer>
+</main>
+<script>
+const names=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+const full=["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
+const defaults=[
+[["08:00–11:30","Свободное время / личные дела"],["11:30–13:00","Дорога в колледж"],["13:20–16:30","Занятия"],["16:30–18:00","Дорога домой"],["Вечер","Отдых"]],
+[["09:00–10:30","Работа над проектом"],["11:30–13:00","Дорога в колледж"],["13:20–18:10","Занятия"],["18:10–19:40","Дорога домой"],["Вечер","Отдых"]],
+[["06:30–08:00","Дорога в колледж"],["08:00–15:00","Занятия (проверь точное окончание)"],["После занятий","Дорога домой и отдых"]],
+[["06:30–08:00","Дорога в колледж"],["08:00–13:00","Занятия"],["13:00–14:30","Дорога домой"],["После","Отдых / личные дела"]],
+[["06:30–08:00","Дорога в колледж"],["08:00–15:00","Занятия (проверь точное окончание)"],["После занятий","Дорога домой и отдых"]],
+[["10:00–11:20","Дорога в колледж"],["11:20–15:00","Занятия"],["15:00–16:30","Дорога домой"],["Вечер","Отдых"]],
+[["Утро","Отдых"],["10:00–12:00","Проекты / практика"],["13:00–14:30","Изучение технологий"],["14:30–15:30","Планирование недели"],["Вечер","Отдых"]]
+];
+let data=JSON.parse(localStorage.getItem("mySchedule")||"null")||defaults.map(x=>x.map(y=>[...y]));
+let selected=(new Date().getDay()+6)%7;
+const days=document.getElementById("days"), schedule=document.getElementById("schedule"), title=document.getElementById("dayTitle");
+function render(){
+ days.innerHTML="";
+ names.forEach((n,i)=>{const b=document.createElement("button");b.className="day"+(i===selected?" active":"");b.textContent=n;b.onclick=()=>{selected=i;render()};days.appendChild(b)});
+ title.textContent=full[selected];schedule.innerHTML="";
+ data[selected].forEach(([time,task])=>{const row=document.createElement("div");row.className="item";const t=document.createElement("div");t.className="time";t.textContent=time;const d=document.createElement("div");const s=document.createElement("strong");s.textContent=task;d.appendChild(s);row.append(t,d);schedule.appendChild(row)});
+}
+document.getElementById("today").onclick=()=>{selected=(new Date().getDay()+6)%7;render()};
+document.getElementById("edit").onclick=()=>{const raw=prompt("Введи пункты дня: время | дело, каждый пункт с новой строки",data[selected].map(x=>x.join(" | ")).join("\n"));if(raw===null)return;const parsed=raw.split("\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x.length>=2&&x[0]&&x[1]);if(parsed.length){data[selected]=parsed;localStorage.setItem("mySchedule",JSON.stringify(data));render()}};
+document.getElementById("reset").onclick=()=>{if(confirm("Сбросить все изменения?")){data=defaults.map(x=>x.map(y=>[...y]));localStorage.setItem("mySchedule",JSON.stringify(data));render()}};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+render();
+</script>
+</body></html>
